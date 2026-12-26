@@ -105,6 +105,8 @@ section>h2{margin-bottom:12px}.hrow{display:flex;justify-content:space-between;a
 <style>
 .say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding-block:8px}.say+.say{border-top:1px solid var(--line)}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btns>*{flex:1 1 auto}
+.med{background:var(--card);border-radius:18px;padding:10px 12px 14px}.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.mn{display:flex;gap:12px;align-items:center;text-align:start;padding:0 4px;flex:1}.mn b{display:block;font-size:18px;line-height:1.3}.mh .sure{background:var(--ink);color:var(--bg);text-decoration:none;padding:0 12px}
+.ts{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}.ts button{min-height:62px;font-weight:700;font-size:17px;line-height:1.3;border-radius:14px;padding:6px}.ts small{display:block;font-size:14px;font-weight:400}.ts .ok{background:color-mix(in srgb,var(--main) 24%,transparent)}
 .two-b{display:flex}.two-b .quiet{padding:0 7px}.two-b .sure,#foot .sure{background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;padding:0 12px}
 .hr{display:flex;justify-content:space-between;gap:12px;padding-block:7px;border-top:1px solid var(--line)}.hr b{text-align:end}.hr span{white-space:nowrap;flex:none}.acc a{color:inherit;font-weight:600;display:inline-block;padding-block:8px}
 .acc{background:var(--card);border-radius:18px;overflow:hidden}.acc>summary,.moref>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:60px;padding:0 18px;font-weight:600;font-size:17px}
@@ -226,6 +228,10 @@ function hospital(edit){
   const L=String(h.hours||'').split('\n').filter(x=>x.trim()).map(x=>{const m=x.trim().match(/^(.*?)\s+(\S*\d.*)$/);return m?row(m[1],m[2]):row(x,'')}).join('');
   return `<details class="acc" data-d="hosp" ${openD.has('hosp')?'open':''}><summary>병원 운영시간</summary><div><b>${e(h.name)}</b>${h.tel?`<br><a href="tel:${e(String(h.tel).replace(/[^\d+]/g,''))}">${e(h.tel)}</a>`:''}<div style="margin-top:8px">${L}${row('쉬는 날',h.off||'전화로 확인')}${row('브레이크타임',h.brk||'전화로 확인')}</div>${h.memo?`<p class="sub" style="margin-top:8px;white-space:pre-line">${e(h.memo)}</p>`:''}${edit?'<button type="button" class="ghost wide" data-a="edithosp">수정</button>':''}</div></details>`;
 }
+function medCards(d){
+  const n=hm(), by=new Map();for(const x of slots(d))by.set(x.m,[...(by.get(x.m)||[]),x]);
+  return [...by].map(([m,a])=>`<div class="med"><div class="mh"><button type="button" class="mn" data-a="editmed" data-v="${e(m.id)}">${ic('dose')}<span><b>${e(m.name)}</b>${m.dose?`<span class="sub">${e(m.dose)}</span>`:''}</span></button><button type="button" class="quiet" data-a="rmmed" data-v="${e(m.id)}">삭제</button></div><div class="ts">${a.map(({t,log})=>`<button type="button" class="${log?'ok':t<=n?'fill':'ghost'}" data-a="dose" data-v="${e(`${m.id}|${t}|${d}`)}" aria-pressed="${!!log}">${log?'✓ ':''}${tm(t)}<small>${log?'먹였어요':t<=n?'누르면 먹임':'아직'}</small></button>`).join('')}</div></div>`).join('');
+}
 function medRows(d,del){
   const n=hm(), t=today();
   return slots(d).map(({m,t:s,log})=>{
@@ -282,7 +288,7 @@ function header(){
 }
 const V={
 today(){
-  const t=today(), r=medRows(t);
+  const t=today(), r=medCards(t);
   return `<section><h2>약</h2><div class="list">${r}<button type="button" class="plus" data-a="new" data-v="med|${t}">+ 약 추가</button></div></section>
   <section><h2>눌러서 기록</h2>${tiles(t)}<button type="button" class="ghost wide" data-a="wide">${wide?'접기':'더보기'}</button></section>
   <section class="span">${hospital(true)}</section>`;
@@ -317,7 +323,7 @@ more(){
   const say=act.filter(m=>m.every===1).flatMap(m=>m.times.map(s=>`매일 ${tm(s)}에 ${m.name} 알람 맞춰 줘`)), rem=act.filter(m=>m.every>1).map(m=>`${m.name}: ${m.every}일마다 ${m.times.map(tm).join(', ')}`);
   const acc=(k,n,h)=>`<details class="acc" data-d="${k}" ${openD.has(k)?'open':''}><summary>${n}</summary><div>${h}</div></details>`;
   return `<section class="list">${acc('dog','강아지',`<div class="list">${S.dogs.map(d=>`<button type="button" class="row" data-a="editdog" data-v="${e(d.id)}"><span><b>${e(d.name||'이름 적기')}</b><span class="sub">${e([d.birth&&'생일 '+md(d.birth),d.id===S.cur&&w&&w.kg+'kg',d.care].filter(Boolean).join(' · '))}</span></span><span class="sub">수정</span></button>`).join('')}<button type="button" class="ghost" data-a="new" data-v="dog|">+ 강아지 추가</button></div>`)}
-  ${acc('med','약',`<div class="list">${ms.map(m=>`<button type="button" class="row" data-a="editmed" data-v="${e(m.id)}"><span><b>${e(m.name)}</b><span class="sub">${e([m.every===1?'매일':m.every+'일마다',m.times.map(tm).join(', '),m.end&&(m.end<t?'끝난 약':md(m.end)+'까지')].filter(Boolean).join(' · '))}</span></span><span class="sub">수정</span></button>`).join('')}<button type="button" class="ghost" data-a="new" data-v="med|${t}">+ 약 추가</button></div>`)}
+  ${acc('med','약',`<div class="list">${ms.map(m=>`<div class="row"><span><b>${e(m.name)}</b><span class="sub">${e([m.every===1?'매일':m.every+'일마다',m.times.map(tm).join(', '),m.end&&(m.end<t?'끝난 약':md(m.end)+'까지')].filter(Boolean).join(' · '))}</span></span><span class="two-b"><button type="button" class="quiet" data-a="editmed" data-v="${e(m.id)}">수정</button><button type="button" class="quiet" data-a="rmmed" data-v="${e(m.id)}">삭제</button></span></div>`).join('')}<button type="button" class="ghost" data-a="new" data-v="med|${t}">+ 약 추가</button></div>`)}
   ${acc('cyc','며칠마다 할지',`<div class="list">${S.cycles.map(c=>`<button type="button" class="row st-l" data-a="editcyc" data-v="${e(c.id)}">${ic(c.id)}<span><b>${e(c.name)}</b><span class="sub">${c.on?`${+c.days}일마다`:'숨김'}</span></span><span class="sub">수정</span></button>`).join('')}<button type="button" class="ghost" data-a="new" data-v="cyc|">+ 항목 추가</button></div>`)}
   ${acc('alarm','약 알람',`<p>빅스비에게 이렇게 말하면 앱을 닫아도 울려요.</p>${say.map(q=>`<div class="say"><b>${e(q)}</b><button type="button" class="ghost" data-a="copy" data-v="${e(q)}">복사</button></div>`).join('')||'<p class="sub">약을 먼저 추가해 주세요.</p>'}${rem.length?`<p style="margin-top:10px">아래 약은 ‘리마인더’ 앱에서 맞춰 주세요.</p>${rem.map(x=>`<div class="say"><b>${e(x)}</b><button type="button" class="ghost" data-a="copy" data-v="${e(x)}">복사</button></div>`).join('')}`:''}<p class="sub" style="margin-top:8px">시계 앱에서 ‘다시 울림’을 켜면 여러 번 울려요.</p><label class="ck" style="margin-top:8px"><input type="checkbox" id="snd" ${S.set.sound?'checked':''}>앱을 켜 뒀을 때도 울리기</label><button type="button" class="ghost" data-a="ring">소리 듣기</button>`)}
   ${acc('home','홈 화면에 추가',`<p>크롬 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b></p><p class="sub" style="margin-top:6px">기록은 이 휴대폰에만 있어요. 늘 이 아이콘으로 열어 주세요.</p>`)}
@@ -378,7 +384,7 @@ const BLANK={vet:()=>({why:[],sparts:[],slv:'',iparts:[],fname:'',fnew:false,hos
 
 /* ---------- 바꾸기, 알림줄 ---------- */
 let tt, undoF;
-function toast(m,label,f){const b=$('toast');b.hidden=false;b.innerHTML=`<span></span>${label?'<button type="button" data-a="act"></button>':''}`;b.firstChild.textContent=m;if(label)b.lastChild.textContent=label;undoF=f;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,label?7000:2200)}
+function toast(m,label,f){const b=$('toast');b.hidden=false;b.innerHTML=`<span></span>${label?'<button type="button" data-a="act"></button>':''}`;b.firstChild.textContent=m;if(label)b.lastChild.textContent=label;undoF=f;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,label?7000:m.length>20?4500:2200)}
 function change(f,m,label,act){f();save();render();toast(m,label,act)}
 // 실행 취소가 없으므로 지울 때는 같은 버튼을 두 번 눌러야 한다
 function sure(b,f){if(b.classList.contains('sure'))return f();const t=b.textContent;b.classList.add('sure');b.textContent='한 번 더';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent=t}},3500)}
@@ -444,6 +450,8 @@ const A={
     if(x.length)return change(()=>{S.log=S.log.filter(y=>!x.includes(y))},'사료 기록을 취소했어요');
     popKey=v;change(()=>S.log.push({id:uid(),dog:S.cur,type:'food',fname:'',date:d,time:hm(),note:''}),'사료 산 날로 기록했어요')},
   give(v){const [id,s,d]=v.split('|'),m=S.meds.find(m=>m.id===id);if(!m||doseOf(m,s,d))return;popKey=v;change(()=>S.log.push({id:uid(),dog:m.dog,type:'dose',med:id,slot:s,name:m.name,dose:m.dose,date:d,time:d===today()?hm():s,note:''}),`${m.name} 먹였어요`)},
+  dose(v){const [id,s,d]=v.split('|'),m=S.meds.find(m=>m.id===id),x=m&&doseOf(m,s,d);if(!x)return A.give(v);if(x.note)return toast('메모가 있어요. 달력에서 삭제해 주세요');change(()=>{S.log=S.log.filter(y=>y!==x)},'먹인 기록을 취소했어요')},
+  rmmed:(v,b)=>sure(b,()=>change(()=>{S.meds=S.meds.filter(m=>m.id!==v)},'약을 삭제했어요. 시계 알람은 시계 앱에서 지워 주세요')),
   mon(v){const [y,m]=ym.split('-').map(Number);ym=ymd(new Date(y,m-1+ +v,1,12)).slice(0,7);render()},
   sel(v){sel=v;render()}, now(){sel=today();ym=sel.slice(0,7);render()}, filter(v){F=v;render()},
   chip(v){const i=v.indexOf('|'),k=v.slice(0,i),x=v.slice(i+1);if(Array.isArray(draft[k]))draft[k]=draft[k].includes(x)?draft[k].filter(y=>y!==x):[...draft[k],x];else draft[k]=/^\d+$/.test(x)?+x:x;sheet();$('body').querySelector(`[data-v="${CSS.escape(v)}"]`)?.focus()},
